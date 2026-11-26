@@ -175,6 +175,7 @@ function makePosterScreen(holder,bounds){
  const ctx=canvas.getContext('2d');
  const texture=new THREE.CanvasTexture(canvas);
  texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width*.965,height*.985),material);
  mesh.position.set((bounds.min.x+bounds.max.x)/2,(bounds.min.y+bounds.max.y)/2,bounds.max.z+.035);
@@ -191,23 +192,41 @@ function drawPosterScreen(screen,name,live){
  ctx.fillStyle='#8538a8';ctx.fillRect(18,18,w-36,9);ctx.fillRect(18,h-27,w-36,9);
  ctx.strokeStyle='#ae58d8';ctx.lineWidth=8;ctx.strokeRect(9,9,w-18,h-18);
  ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillStyle='#b3a6d5';ctx.font='bold 37px sans-serif';
- ctx.fillText('NIGHT SHIFT',w/2,112,w-60);
- ctx.fillStyle='#f1e0ff';ctx.font='bold 50px sans-serif';
- ctx.fillText(live?'NOW PLAYING':'TONIGHT',w/2,280,w-42);
- const words=String(name||'DJ').toUpperCase().split(/\s+/);
- const lines=[];let line='';
+ const fontFamily='Arial, Helvetica, sans-serif';
+ ctx.fillStyle='#e6dbff';ctx.font='700 60px '+fontFamily;
+ ctx.fillText('NIGHT SHIFT',w/2,112);
+ ctx.fillStyle='#fff4ff';ctx.font='700 58px '+fontFamily;
+ ctx.fillText(live?'NOW PLAYING':'TONIGHT',w/2,278);
+
+ const maxWidth=w-48;
+ const fontSize=92;
+ ctx.font='700 '+fontSize+'px '+fontFamily;
+ const words=String(name||'DJ').trim().toUpperCase().split(/\s+/);
+ const lines=[];
  for(const word of words){
-  if((line+' '+word).length>13&&line){lines.push(line);line=word;}
-  else line=line?line+' '+word:word;
+  const last=lines.length-1;
+  const joined=last<0?word:lines[last]+' '+word;
+  if(last<0||ctx.measureText(joined).width>maxWidth)lines.push(word);
+  else lines[last]=joined;
  }
- if(line)lines.push(line);
- const fontSize=lines.length>2?66:lines.length>1?82:100;
- ctx.font='900 '+fontSize+'px sans-serif';ctx.fillStyle='#b8f9df';
- const start=505-(lines.length-1)*fontSize*.62;
- lines.forEach((part,i)=>ctx.fillText(part,w/2,start+i*fontSize*1.12,w-58));
- ctx.fillStyle='#dbaaf0';ctx.font='bold 32px sans-serif';
- ctx.fillText(live?'● LIVE ON THE DANCEFLOOR':'UNDERGROUND SESSION',w/2,830,w-52);
+ const title=lines.slice(0,3);
+ if(lines.length>title.length)title[title.length-1]+='…';
+ ctx.fillStyle='#caffeb';
+ title.forEach((line,i)=>{
+  ctx.font='700 '+fontSize+'px '+fontFamily;
+  const size=Math.max(66,Math.min(fontSize,Math.floor(fontSize*maxWidth/Math.max(1,ctx.measureText(line).width))));
+  ctx.font='700 '+size+'px '+fontFamily;
+  if(ctx.measureText(line).width>maxWidth){
+   const characters=Array.from(line.replace(/…$/,''));
+   while(characters.length&&ctx.measureText(characters.join('')+'…').width>maxWidth)characters.pop();
+   line=characters.join('')+'…';
+  }
+  ctx.fillText(line,w/2,526+(i-(title.length-1)/2)*102);
+ });
+
+ ctx.fillStyle='#e6dbff';ctx.font='700 56px '+fontFamily;
+ ctx.fillText(live?'LIVE ON THE':'UNDERGROUND',w/2,817);
+ ctx.fillText(live?'DANCEFLOOR':'SESSION',w/2,882);
  screen.texture.needsUpdate=true;
 }
 function updatePosterScreens(name,live){
