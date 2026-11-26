@@ -9,6 +9,30 @@
 #musicStatus{overflow-wrap:anywhere}
 .session-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px}
 @media(max-width:780px){#scene{height:clamp(300px,48svh,440px);min-height:300px}#pause,#end{min-height:44px}}
+/* Moving pools of color inspired by Fancy's Animated Gradient.
+   Radial gradients provide soft edges without an SVG filter. */
+#curtain{overflow:hidden;isolation:isolate}
+#curtain::after{
+ position:absolute;
+ inset:-18% -22% 22%;
+ z-index:0;
+ content:"";
+ pointer-events:none;
+ background:
+  radial-gradient(ellipse at 22% 28%,rgba(170,76,250,.46),transparent 38%),
+  radial-gradient(ellipse at 72% 30%,rgba(66,97,255,.32),transparent 41%);
+ animation:club-light-drift 9s ease-in-out infinite alternate;
+}
+#curtain .intro{z-index:1}
+#curtain button:focus-visible{outline:3px solid #fff0df;outline-offset:4px}
+#curtain button:active{background:#6a4092}
+@keyframes club-light-drift{
+ from{transform:translate3d(-4%,-1%,0)}
+ to{transform:translate3d(5%,7%,0)}
+}
+@media(prefers-reduced-motion:reduce){
+ #curtain::after{animation:none}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
