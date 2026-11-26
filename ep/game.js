@@ -1294,6 +1294,26 @@ renderer.render(scene,camera)}
 frame();
 
 if(localSession){
+ const playback=$('localPlayback'), progress=$('localProgress'), time=$('localTime');
+ const formatTime=seconds=>{
+  const whole=Math.floor(seconds);
+  return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
+ };
+ const syncProgress=()=>{
+  const duration=releaseAudio.duration;
+  playback.hidden=!localURL||localLoading||!Number.isFinite(duration)||duration<=0;
+  if(playback.hidden)return;
+  progress.max=duration;
+  progress.value=releaseAudio.currentTime;
+  const label=formatTime(progress.value)+' / '+formatTime(duration);
+  if(time.textContent!==label){
+   time.textContent=label;
+   progress.setAttribute('aria-valuetext',label);
+  }
+ };
+ for(const event of ['loadedmetadata','durationchange','timeupdate','emptied']){
+  releaseAudio.addEventListener(event,syncProgress);
+ }
  const beatInput=$('localBpm');
  beatInput.addEventListener('input',()=>{
   const bpm=beatInput.valueAsNumber;
@@ -1306,6 +1326,7 @@ if(localSession){
   if(!file||running||ending)return;
   const request=Symbol();
   localLoading=request;
+  syncProgress();
   localBeat=null;
   beatInput.value='';
   beatInput.disabled=true;
@@ -1339,6 +1360,7 @@ if(localSession){
   }finally{
    if(localLoading===request){
     localLoading=false;
+    syncProgress();
     $('play').disabled=!opened||!canStart();
    }
   }

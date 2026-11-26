@@ -33,6 +33,9 @@
 @media(prefers-reduced-motion:reduce){
  #curtain::after{animation:none}
 }
+#localPlayback{margin:12px 0 4px}
+#localProgress{display:block;width:100%;height:8px;accent-color:#c28df0}
+#localTime{display:block;margin-top:6px;color:#c9b4d4;font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
@@ -56,6 +59,10 @@
   <label for="localBpm">Tempo (BPM)</label>
   <input id="localBpm" type="number" min="40" max="240" step="any" inputmode="decimal" disabled>
   <div id="musicStatus" role="status"></div>
+  <div id="localPlayback" hidden>
+   <progress id="localProgress" value="0" aria-label="Track progress"></progress>
+   <span id="localTime"></span>
+  </div>
   <p id="stageStatus" role="status"></p>
   <button id="play" disabled>START PARTY</button>
   <button id="pause" disabled>PAUSE</button>
@@ -75,5 +82,5 @@
   </nav>
  </aside>
 </main>
-<script type="module" src="./game.js?v=local-session-1-poster1"></script>
+<script type="module" src="./game.js?v=local-session-1-poster1-progress1"></script>
 </body></html>
