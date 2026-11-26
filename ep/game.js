@@ -608,12 +608,13 @@ function syncTrack(keepParty=false){
  scStarted=false;scRequested=false;
  scWidget.load(artist.url);
  if($('curtain').style.display==='none'&&$('end').disabled)$('play').disabled=!canStart();
- musicStatus.textContent='Ready: '+artist.name;
+ musicStatus.textContent=localSession?'Ready':'Ready: '+artist.name;
 }
 releaseAudio.addEventListener('playing',()=>{
  if(paused||ending){releaseAudio.pause();return;}
  scStarted=true;
- musicStatus.textContent='♫ '+currentArtist().name;
+ musicStatus.textContent=localSession?'Playing':'♫ '+currentArtist().name;
+ if(localSession)$('stageStatus').textContent='';
 });
 // The EP keeps playing: each completed track advances to the next.
  // After Muralla, the party finishes and guests leave as usual.
@@ -698,7 +699,7 @@ function startGuestPreload(){
   readyGuestVariants.add(i);
   if(running&&!paused&&!ending&&!guestsReady){
    guestsReady=true;guestClock=0;
-   $('stageStatus').textContent='Now playing: '+nameToLabel[$('dj').value];
+   if(!localSession)$('stageStatus').textContent='Now playing: '+nameToLabel[$('dj').value];
    addGuest();
   }
  }));
@@ -964,7 +965,7 @@ $('openClub').onclick=()=>{
 };
 function updatePauseButton(){
  $('pause').disabled=!running||ending;
- $('pause').textContent=paused?'RESUME':'PAUSE';
+ $('pause').textContent=localSession?(paused?'Resume':'Pause'):(paused?'RESUME':'PAUSE');
  $('nextTrack').disabled=localSession||!running||ending;
 }
 function togglePause(){
@@ -982,7 +983,8 @@ function togglePause(){
    if(actorAssets[p.variant]?.idle)actorState(p,'idle');
    else if(p.activeItem?.action)p.activeItem.action.paused=true;
   }
-  $('stageStatus').textContent='Paused';
+  if(!localSession)$('stageStatus').textContent='Paused';
+  else $('stageStatus').textContent='';
   musicStatus.textContent='Paused';
  }else{
   // SoundCloud PLAY must be issued synchronously in the Resume button's
@@ -1017,7 +1019,7 @@ function togglePause(){
     }
    },900);
   }
-  $('stageStatus').textContent='Now playing: '+nameToLabel[$('dj').value];
+  if(!localSession)$('stageStatus').textContent='Now playing: '+nameToLabel[$('dj').value];
  }
  updatePauseButton();
 }
@@ -1118,7 +1120,7 @@ $('play').onclick=async()=>{
  startGuestPreload();
  if(readyGuestVariants.size){
   guestsReady=true;guestClock=0;
-  $('stageStatus').textContent='Now playing: '+nameToLabel[$('dj').value];
+  if(!localSession)$('stageStatus').textContent='Now playing: '+nameToLabel[$('dj').value];
   addGuest();
  }
 };
@@ -1314,7 +1316,7 @@ if(localSession){
  for(const event of ['loadedmetadata','durationchange','timeupdate','emptied']){
   releaseAudio.addEventListener(event,syncProgress);
  }
- const beatInput=$('localBpm');
+ const beatInput=$('localBpm'), title=$('localTitle'), fileAction=$('fileAction');
  beatInput.addEventListener('input',()=>{
   const bpm=beatInput.valueAsNumber;
   localBeat=Number.isFinite(bpm)&&bpm>=40&&bpm<=240
@@ -1326,6 +1328,9 @@ if(localSession){
   if(!file||running||ending)return;
   const request=Symbol();
   localLoading=request;
+  title.textContent='Load a track';
+  fileAction.textContent='Choose MP3';
+  $('stageStatus').textContent='';
   syncProgress();
   localBeat=null;
   beatInput.value='';
@@ -1348,13 +1353,15 @@ if(localSession){
    localURL=URL.createObjectURL(file);
    localTrack.url=localURL;
    localTrack.name=file.name.replace(/\.mp3$/i,'');
+   title.textContent=localTrack.name;
+   fileAction.textContent='Change MP3';
    nameToLabel.local=localTrack.name;
    localBeat=beat;
    renderLineup();
    syncTrack();
    beatInput.disabled=false;
    beatInput.value=beat?.bpm??'';
-   musicStatus.textContent=beat?'Ready: '+localTrack.name:'Tempo unclear. Enter the BPM to start.';
+   musicStatus.textContent=beat?'Ready':'Tempo unclear. Enter the BPM to start.';
   }catch(error){
    if(localLoading===request)musicStatus.textContent=error.message;
   }finally{
