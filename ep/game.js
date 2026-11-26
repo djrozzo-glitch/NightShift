@@ -6,6 +6,11 @@ import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id);
 
+const localSession=Boolean($('localTrack'));
+let localBeat=null, localURL='', localLoading=false;
+const localTrack={id:'local',name:'Your MP3',gender:'M',url:''};
+const canStart=()=>!localSession || Boolean(localURL&&!localLoading&&localBeat);
+
 const mount=$('scene'), scene=new THREE.Scene();
 scene.background=new THREE.Color('#090b16'); scene.fog=new THREE.FogExp2('#0c0b17',.024);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -101,7 +106,7 @@ const dancePlaceholders=danceTilePositions.map(([x,z])=>{
  registerDanceTile(tile,x,z);
  return tile;
 });
-function animateDanceFloor(dt,active,time){
+function animateDanceFloor(dt,active,time,beatPulse=0){
  const aim=active?1:0;
  danceFloorGlow+= (aim-danceFloorGlow)*Math.min(1,dt*(active?3.5:4.8));
  danceFloorTick+=dt;
@@ -114,7 +119,7 @@ function animateDanceFloor(dt,active,time){
   // Continuous palette travel avoids abrupt hue switches between tiles.
   const hue=.70+.20*Math.sin(time*.42+tile.phase*.54);
   danceFloorTint.setHSL(hue,.60,.34);
-  const strength=danceFloorGlow*(.035+.045*shimmer+.025*(.5+.5*wave));
+  const strength=danceFloorGlow*(.035+.045*shimmer+.025*(.5+.5*wave)+.19*beatPulse);
   for(const entry of tile.materials){
    const m=entry.material;
    if(entry.baseEmissive){
@@ -480,7 +485,7 @@ const insideSign=makeTextPanel('NIGHT SHIFT',2.8,.72,{fontSize:86});
 insideSign.mesh.position.set(0,2.0,7.64);
 insideSign.mesh.rotation.y=Math.PI;
 stage.add(insideSign.mesh);
-const clubName='THE PROMISE EP';
+const clubName=localSession?'NIGHT SHIFT':'THE PROMISE EP';
 function updateClubName(){
  for(const panel of [sign,insideSign]){
   panel.ctx.fillStyle='#130c22';panel.ctx.fillRect(0,0,1024,256);
@@ -518,7 +523,7 @@ const wallWashes=[
 // Minar Records · The Promise EP — standalone release session.
 // The original NightShift Lite and its Google Sheets DJ catalogue remain untouched.
 const RELEASE_URL='https://www.beatport.com/release/the-promise-ep/7629037';
-const artists=[
+const artists=localSession?[localTrack]:[
  {id:'promise',name:'rozzo — the promise',genre:'Minar Records',gender:'M',fee:2.39,url:'../godot/audio/rozzo (deep tech)/rozzo - The Promise [Minar Records].mp3'},
  {id:'fading',name:'rozzo — fading away',genre:'Minar Records',gender:'M',fee:2.39,url:'../godot/audio/rozzo (deep tech)/rozzo - Fading Away [Minar Records].mp3'},
  {id:'muralla',name:'rozzo — muralla',genre:'Minar Records',gender:'M',fee:2.39,url:'../godot/audio/rozzo (deep tech)/rozzo - Muralla [Minar Records].mp3'}
@@ -540,7 +545,7 @@ function renderLineup(){
   select.appendChild(option);
  }
  select.value=artists.some(a=>a.id===selected)?selected:artists[0].id;
- updatePosterScreens('rozzo',false);
+ updatePosterScreens(localSession?currentArtist().name:'rozzo',false);
 }
 renderLineup();
 let playerVolume=Math.max(0,Math.min(100,Number(localStorage.getItem('nightshift-ep-volume')??75)||0));
@@ -552,7 +557,14 @@ releaseAudio.preload='metadata';
 releaseAudio.volume=playerVolume/100;
 let scReady=true,scRequested=false,scStarted=false;
 const scWidget={
- play(){return releaseAudio.play().catch(err=>{musicStatus.textContent='Tap START PARTY again to enable audio.';console.warn('Audio playback:',err);});},
+ play(){return releaseAudio.play().catch(err=>{
+  if(localSession){
+   if(err.name==='AbortError'||!running||paused||ending)return;
+   togglePause();
+   musicStatus.textContent='Playback could not start. Press RESUME to try again.';
+  }else musicStatus.textContent='Tap START PARTY again to enable audio.';
+  console.warn('Audio playback:',err);
+ });},
  pause(){releaseAudio.pause();},
  setVolume(value){releaseAudio.volume=Math.max(0,Math.min(1,value/100));},
  getPaused(callback){callback(releaseAudio.paused);},
@@ -569,12 +581,14 @@ $('musicVolume').addEventListener('input',event=>setMusicVolume(event.target.val
 function syncTrack(keepParty=false){
  const artist=currentArtist();
  syncDJModel();
- updatePosterScreens('rozzo',keepParty);
- $('trackLink').href=RELEASE_URL;
- $('trackLink').textContent='↗ BUY THE PROMISE EP ON BEATPORT';
+ updatePosterScreens(localSession?artist.name:'rozzo',keepParty);
+ if(!localSession){
+  $('trackLink').href=RELEASE_URL;
+  $('trackLink').textContent='↗ BUY THE PROMISE EP ON BEATPORT';
+ }
  scStarted=false;scRequested=false;
  scWidget.load(artist.url);
- if($('curtain').style.display==='none'&&$('end').disabled)$('play').disabled=false;
+ if($('curtain').style.display==='none'&&$('end').disabled)$('play').disabled=!canStart();
  musicStatus.textContent='Ready: '+artist.name;
 }
 releaseAudio.addEventListener('playing',()=>{
@@ -586,11 +600,16 @@ releaseAudio.addEventListener('playing',()=>{
  // After Muralla, the party finishes and guests leave as usual.
 releaseAudio.addEventListener('ended',()=>{
  if(!running||ending||!scStarted)return;
+ if(localSession){endParty('Track finished.');return;}
  if(artists.findIndex(a=>a.id===$('dj').value)<artists.length-1)advanceTrack(false);
  else endParty('The Promise EP finished.');
 });
 releaseAudio.addEventListener('error',()=>{
- musicStatus.textContent='Audio could not be loaded. Check the connection and try again.';
+ if(localSession){
+  if(!localURL||localLoading)return;
+  if(running&&!paused&&!ending)togglePause();
+  musicStatus.textContent='Audio could not be played. Press RESUME or end the party to choose another file.';
+ }else musicStatus.textContent='Audio could not be loaded. Check the connection and try again.';
 });
 $('dj').addEventListener('change',()=>{updateFee();syncTrack();});
 function advanceTrack(wrap=true){
@@ -614,12 +633,12 @@ $('nextTrack').addEventListener('click',()=>advanceTrack(true));
 function getGuestCapacity(){return MAX_RELEASE_GUESTS;}
 function refreshBooking(){
  guestCapacity=getGuestCapacity();
- $('fee').textContent='€2.39';
+ if(!localSession)$('fee').textContent='€2.39';
  $('bookingGuests').textContent=guestCapacity+' / '+MAX_RELEASE_GUESTS;
  $('counter').textContent='GUESTS: '+guests.length+' / '+guestCapacity;
 }
 function updateFee(){refreshBooking();}
-syncTrack();
+if(!localSession)syncTrack();
 // Defer until guest state and MAX_GUESTS have been initialized.
 Promise.resolve().then(updateFee);
 const variants=['baggy_m','fashion_f','jungle_f','raver_f','raver_m'];
@@ -847,6 +866,16 @@ function enforceWalkingVisual(p){
  if(p.motion!=='walk')actorState(p,'walk');
 }
 function updateAvatar(p,dt){
+ const beat=localSession&&running&&!paused&&p.motion==='dance'?localBeat:null;
+ const item=p.activeItem;
+ if(beat&&item?.clip.duration&&!releaseAudio.paused){
+  // Fit each loop to a whole number of beats and follow the audio clock.
+  const duration=item.clip.duration;
+  const beats=Math.max(2,Math.round(duration)*2);
+  const position=(releaseAudio.currentTime-beat.offset)*beat.bpm/(60*beats);
+  const clipTime=(position-Math.floor(position))*duration;
+  item.action.time=(clipTime-dt%duration+duration)%duration;
+ }
  p.mixer?.update(dt);
 }
 function routeGuest(p,activity,preferredSpot=null){
@@ -910,14 +939,14 @@ function addGuest(){
 function removeGuests(){for(const p of guests)cleanGuest(p);guests.length=0;reservedSpots.clear();$('counter').textContent='GUESTS: 0 / '+guestCapacity;}
 $('openClub').onclick=()=>{
  opened=true;$('curtain').style.display='none';
- $('play').disabled=false;
+ $('play').disabled=!canStart();
  $('stageStatus').textContent='';
  startGuestPreload();
 };
 function updatePauseButton(){
  $('pause').disabled=!running||ending;
  $('pause').textContent=paused?'RESUME':'PAUSE';
- $('nextTrack').disabled=!running||ending;
+ $('nextTrack').disabled=localSession||!running||ending;
 }
 function togglePause(){
  if(!running||ending)return;
@@ -998,12 +1027,14 @@ function completeParty(){
  const finalize=()=>{
   if(running||ending||actorPromise!==finishingLoad)return;
   releaseGuestAssets();
-  $('dj').disabled=false;$('play').disabled=false;
+  $('dj').disabled=false;$('play').disabled=!canStart();
+  if(localSession){$('localTrack').disabled=false;$('localBpm').disabled=false;}
  };
  if(finishingLoad)finishingLoad.then(finalize,finalize);
  else{
   releaseGuestAssets();
-  $('dj').disabled=false;$('play').disabled=false;
+  $('dj').disabled=false;$('play').disabled=!canStart();
+  if(localSession){$('localTrack').disabled=false;$('localBpm').disabled=false;}
  }
 }
 let endMessage='Party finished.';
@@ -1012,6 +1043,7 @@ function endParty(message='Party finished.'){
  ending=true;running=false;paused=false;guestsReady=false;scRequested=false;scStarted=false;
  updatePosterScreens(nameToLabel[$('dj').value],false);
  scWidget?.pause();
+ if(localSession)releaseAudio.currentTime=0;
  endMessage=message;
  $('play').disabled=true;$('pause').disabled=true;$('end').disabled=true;$('nextTrack').disabled=true;
  $('stageStatus').textContent='Party ending…';
@@ -1049,7 +1081,8 @@ function animateExits(dt){
  if(!guests.length)completeParty();
 }
 $('play').onclick=async()=>{
- if(!opened||running||ending)return;
+ if(!opened||running||ending||!canStart())return;
+ if(localSession){$('localTrack').disabled=true;$('localBpm').disabled=true;}
  running=true;paused=false;guestsReady=false;partyTime=0;guestClock=0;chatClock=0;
  updatePosterScreens(nameToLabel[$('dj').value],true);
  guestCapacity=getGuestCapacity();
@@ -1215,7 +1248,11 @@ venueFills.forEach((l,i)=>{l.intensity+=((partyActive?2.75*quality.brightness:0)
 wallWashes.forEach((l,i)=>{l.intensity+=((partyActive&&fxQuality!=='low'?1.3*quality.brightness:0)-l.intensity)*.025;});
 beams.forEach((l,i)=>{l.intensity=target*(3+2*Math.sin(t*(i+3)));l.position.x=(i?4:-4)+Math.sin(t*.8+i)*2;});
 animateFixtures(t,dt,partyActive);
-animateDanceFloor(dt,partyActive,t);
+const beatTime=localBeat&&partyActive&&!releaseAudio.paused
+ ?(releaseAudio.currentTime-localBeat.offset)*localBeat.bpm/60:null;
+const beatPulse=beatTime===null||beatTime<0?0:Math.exp(-8*(beatTime-Math.floor(beatTime)));
+if(beatPulse)for(const beam of beams)beam.intensity+=3*beatPulse;
+animateDanceFloor(dt,partyActive,t,beatPulse);
 if(partyActive){
  partyTime+=dt;guestClock+=dt;chatClock+=dt;
  if(chatClock>16){chatClock=0;createChatPair();}
@@ -1236,3 +1273,55 @@ if(partyActive){
 
 renderer.render(scene,camera)}
 frame();
+
+if(localSession){
+ const beatInput=$('localBpm');
+ beatInput.addEventListener('input',()=>{
+  const bpm=beatInput.valueAsNumber;
+  localBeat=Number.isFinite(bpm)&&bpm>=40&&bpm<=240
+   ?{bpm,offset:localBeat?.offset??0}:null;
+  if(!running&&!ending)$('play').disabled=!opened||!canStart();
+ });
+ $('localTrack').addEventListener('change',async event=>{
+  const file=event.target.files[0];
+  if(!file||running||ending)return;
+  const request=Symbol();
+  localLoading=request;
+  localBeat=null;
+  beatInput.value='';
+  beatInput.disabled=true;
+  $('play').disabled=true;
+  releaseAudio.removeAttribute('src');
+  releaseAudio.load();
+  if(localURL)URL.revokeObjectURL(localURL);
+  localURL='';
+  musicStatus.textContent='Analyzing rhythm…';
+  try{
+   if(!/\.mp3$/i.test(file.name)||!file.size||file.size>25*1024*1024){
+    throw new Error('Choose an MP3 file up to 25 MB.');
+   }
+   const {analyzeMP3}=await import('./beat-analysis.js?v=1');
+   let beat;
+   try{beat=await analyzeMP3(file);}
+   catch{throw new Error('This MP3 could not be read. Try another file.');}
+   if(localLoading!==request)return;
+   localURL=URL.createObjectURL(file);
+   localTrack.url=localURL;
+   localTrack.name=file.name.replace(/\.mp3$/i,'');
+   nameToLabel.local=localTrack.name;
+   localBeat=beat;
+   renderLineup();
+   syncTrack();
+   beatInput.disabled=false;
+   beatInput.value=beat?.bpm??'';
+   musicStatus.textContent=beat?'Ready: '+localTrack.name:'Tempo unclear. Enter the BPM to start.';
+  }catch(error){
+   if(localLoading===request)musicStatus.textContent=error.message;
+  }finally{
+   if(localLoading===request){
+    localLoading=false;
+    $('play').disabled=!opened||!canStart();
+   }
+  }
+ });
+}

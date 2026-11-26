@@ -5,14 +5,14 @@ You are working in the **NightShift** GitHub repository (`djrozzo-glitch/NightSh
 ## Priorities
 1. Keep the public game playable on desktop and iPhone Safari.
 2. Keep the release edition visually polished, fast, and easy to share.
-3. Preserve the original NightShift Lite at `/full/`, and the EP version at both `/` and `/ep/`.
+3. Preserve the original NightShift Lite at `/full/`, the local MP3 session at `/`, and The Promise EP at `/ep/`.
 4. Prefer making changes, running relevant checks, and committing them to GitHub yourself. The user prefers execution rather than a list of manual instructions. If credentials or permissions prevent this, say exactly what was blocked.
 5. Explain what you changed, what you tested, what you could not test, and link to the commit.
 
 ## Routes and entry points
-- **`/index.html`** is the public EP home. Its `<base href="/ep/">` makes its `./game.js` resolve to **`/ep/game.js`** and `../assets/...` resolve to **`/assets/...`**. Preserve this or deliberately replace it with correct absolute paths.
-- **`/ep/index.html`** is the same EP experience at `/ep/`.
-- **`/ep/game.js`** is the sole game logic for both EP pages.
+- **`/index.html`** is the local MP3 home. Its `<base href="/ep/">` makes its `./game.js` resolve to **`/ep/game.js`** and `../assets/...` resolve to **`/assets/...`**. Preserve this or deliberately replace it with correct absolute paths.
+- **`/ep/index.html`** is the public The Promise EP edition.
+- **`/ep/game.js`** shares the 3D scene and party lifecycle between the local MP3 and EP modes.
 - **`/full/index.html`** is the original DJ-catalogue experience. Its `<base href="/">` makes `js/nightshift-lite.js` and `assets/...` load from repository root.
 - **`/js/nightshift-lite.js`** powers `/full/`; it uses SoundCloud and a public Google Sheet.
 - **`/nightshift-lite.html`** and other root files are legacy. Do not repoint them without a specific request.
@@ -33,8 +33,8 @@ You are working in the **NightShift** GitHub repository (`djrozzo-glitch/NightSh
 ## Working method
 - Before editing, inspect current `main` to avoid overwriting newer user changes.
 - Make the smallest safe change. Keep route asset references intact.
-- When modifying EP HTML presentation, remember **both `index.html` and `ep/index.html`**. Their paths/base tags differ; keeping visual content in sync is essential.
-- When editing EP gameplay, modify `ep/game.js` and test both URLs.
+- Edit `ep/index.html` for EP presentation and `index.html` for the local MP3 session. Preserve the root base URL.
+- When editing shared gameplay, test both `/` and `/ep/`. The root uses `ep/beat-analysis.js` for local tempo and beat phase estimation.
 - Check browser console, network requests (404 assets and MP3s), audio controls, HTML element IDs, and mobile layouts.
 - Validate JS syntax (e.g. `node --check ep/game.js`), and perform in-browser smoke tests if available. Static checks do not prove audio/autoplay works on Safari.
 - Avoid destructive changes, moving/deleting heavy GLB/MP3 assets, or resetting user configuration without confirmation.

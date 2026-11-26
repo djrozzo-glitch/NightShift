@@ -2,7 +2,7 @@
 _Last source review: 26 November 2026. Project-specific history is from collaboration; implementation details and route mapping were checked against GitHub `main`._
 
 ## 1. Product and goal
-**NightShift** is a browser-based 3D nightclub-management / interactive music-promotion game. The player runs a club, selects music, opens a party and watches guests enter, walk, dance, chat, drink or sit, while lighting and fog respond to the party lifecycle. The current public homepage is a custom promotional edition for **rozzo — The Promise EP**, released on **Minar Records**. The intended audience is people following the release from social/Instagram and users on desktop or mobile (especially iPhone Safari).
+**NightShift** is a browser-based 3D nightclub-management / interactive music-promotion game. The player runs a club, selects music, opens a party and watches guests enter, walk, dance, chat, drink or sit, while lighting and fog respond to the party lifecycle. The release edition at `/ep/` is a custom promotional edition for **rozzo — The Promise EP**, released on **Minar Records**. The intended audience is people following the release from social/Instagram and users on desktop or mobile (especially iPhone Safari).
 
 Maintain a polished, compact, English-only EP interface; important brand copy:
 - “ROZZO PRESENTS”
@@ -20,8 +20,8 @@ Custom domain: `playmyclub.online` from root `CNAME`.
 Public routes:
 | URL | Checked source | Purpose |
 | --- | --- | --- |
-| https://playmyclub.online/ | `index.html` | Main release edition; base href `/ep/`, JS `/ep/game.js` |
-| https://playmyclub.online/ep/ | `ep/index.html` | Same release edition, direct copy of presentation |
+| https://playmyclub.online/ | `index.html` | Local MP3 session; base href `/ep/`, JS `/ep/game.js` |
+| https://playmyclub.online/ep/ | `ep/index.html` | The Promise EP release edition |
 | https://playmyclub.online/full/ | `full/index.html` | Original browser NightShift Lite and DJ catalogue, powered by `/js/nightshift-lite.js` |
 
 **Naming caution:** “full” in the site path means the pre-release original browser NightShift Lite, not necessarily the complete Godot game. The repository also contains Godot source/assets from larger NightShift development.
@@ -29,9 +29,10 @@ Public routes:
 The project is static HTML + ES modules + Three.js from an import map (Three.js 0.160.1 via jsDelivr). No npm build or test suite was found among the inspected entry points. Avoid assuming a build pipeline exists. Deployment currently follows files in GitHub; verify the hosting/deployment setup before changing it.
 
 ## 3. File map
-- `index.html`: EP landing page at root. **Important:** includes `<base href="/ep/">` so it uses `ep/game.js` and resolves the EP relative media paths.
-- `ep/index.html`: independently editable EP landing page at `/ep/`. **Important:** has no `<base>` tag.
-- `ep/game.js`: EP Three.js scene, AI/animations, audio and game lifecycle. The main release game.
+- `index.html`: Local MP3 session at root. **Important:** includes `<base href="/ep/">` so it uses `ep/game.js` and resolves the EP relative media paths.
+- `ep/index.html`: EP landing page at `/ep/`. **Important:** has no `<base>` tag.
+- `ep/game.js`: Shared Three.js scene, AI/animations, audio and game lifecycle for root and EP.
+- `ep/beat-analysis.js`: estimates a steady tempo and beat offset from a locally selected MP3 for the home session.
 - `full/index.html`: original Lite landing page; includes `<base href="/">` for root scripts and media.
 - `js/nightshift-lite.js`: original Lite game logic, catalogue/Google Sheet, SoundCloud widget.
 - `nightshift-lite.html`: older standalone copy of original browser landing page.
@@ -46,7 +47,11 @@ The project is static HTML + ES modules + Three.js from an import map (Three.js 
 
 **Do not clone/copy GB-scale media into separate editions.** Reuse the repository’s existing files. When editing route paths, check the browser's resolved URL, not merely the text of the `src` attribute.
 
-## 4. The Promise EP edition: product details
+## 4. Local MP3 and The Promise EP
+
+The root session accepts one local MP3 up to 25 MB. It plays from a browser object URL. The analyzer decodes at a reduced sample rate and estimates a steady tempo and beat offset from the first two minutes. If the estimate is unclear, enter a tempo manually. Light and dance timing follow the playback position. The file stays on the user's device.
+
+### The Promise EP edition
 Three tracks appear in this order:
 1. `rozzo — the promise` → `godot/audio/rozzo (deep tech)/rozzo - The Promise [Minar Records].mp3`
 2. `rozzo — fading away` → `godot/audio/rozzo (deep tech)/rozzo - Fading Away [Minar Records].mp3`
@@ -106,7 +111,7 @@ The game uses Three.js WebGLRenderer, OrbitControls, GLTFLoader, MeshoptDecoder,
 Preserve responsiveness and mobile touch interaction. The splash is visually prominent and the lower panel is long on iPhones: keep UI compact, readable and easy to tap.
 
 ## 7. Decisions already made
-- Keep the original edition: /full/; public / is EP; /ep/ remains as alternate URL.
+- Keep the original edition: /full/; public / is the local MP3 session; /ep/ is the EP URL.
 - Release /ep game does not offer editable DJ booking and uses three rozzo tracks instead.
 - No separate repo or duplication of large media; all routes share common assets.
 - Artist **rozzo** leads the promo, but label **Minar Records** is visibly credited.
@@ -119,7 +124,7 @@ Preserve responsiveness and mobile touch interaction. The splash is visually pro
 1. Inspect latest GitHub `main`; confirm `AGENTS.md` and this handoff remain valid.
 2. Run JS syntax check on affected files, such as `node --check ep/game.js`. For ES modules in environments without a build, check parse errors in browser too.
 3. Open and inspect the three public routes on desktop and a mobile viewport (if browser tools available).
-4. Confirm `/` and `/ep/` load the same EP music and scenery. Specifically check `<base href="/ep/">` on root.
+4. Confirm `/` plays a selected local MP3, detects BPM, accepts a manual adjustment, and pulses in time. Confirm `/ep/` plays the three release tracks. Check `<base href="/ep/">` on root.
 5. Confirm `/full/` still loads original SoundCloud player/catalogue via root-relative base.
 6. Inspect Network for 404s of GLB, images, MP3 and JS.
 7. Test EP: intro, start, pause/resume, next during playback, next while paused, natural end of each track, end party, restarting party.
@@ -130,7 +135,7 @@ Preserve responsiveness and mobile touch interaction. The splash is visually pro
 12. Commit changed files and report SHA + test scope honestly.
 
 ## 9. Potential pitfalls / known unverified areas
-- The two EP HTML entry files are duplicated. **Changing one does not automatically change the other.** Root uses base href /ep/; the EP copy does not.
+- The local MP3 and EP pages have separate HTML and share the scene module. Test both after editing it.
 - Large media in repository may affect download on cellular; don't bulk-copy or eagerly preload more assets without measuring.
 - Previous changes were source-level checked but a complete real-device Safari smoke test was not performed in the conversation.
 - Natural HTML5 audio auto-advance may be affected by browser policies. Verify actual playback, not merely event callbacks.
@@ -138,8 +143,8 @@ Preserve responsiveness and mobile touch interaction. The splash is visually pro
 - Game is frontend-only. There is no verified backend for the EP game, and no purchase transaction is processed in-app.
 - We have not verified analytics, SEO/share metadata, GitHub Pages deployment details, or whether the current live site reflects all recent commits. Treat those as tests, not established facts.
 
-## 10. Suggested first Codex task
-Open the repository, read AGENTS.md and this handoff, perform a **read-only health audit** of all three entry points, locate any broken path or runtime exceptions, inspect the EP audio lifecycle (Safari and NEXT TRACK), and propose only minimal fixes backed by code/observations. After audit, implement requested UI/gameplay improvements in small testable commits without changing the original /full/ behavior.
+## 10. Development workflow
+Read AGENTS.md and this handoff before editing. Make UI and gameplay improvements in small testable commits, and verify the three public routes.
 
 ## 11. Developer/owner preferences
 - Communicate with the owner in Russian; EP interface and public-facing copy stay in English.
