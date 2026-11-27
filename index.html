@@ -124,12 +124,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,29vw,410px);mi
  .deck h2{margin-bottom:13px;font-size:23px}
  .intro h2{font-size:clamp(35px,9vw,62px)}
 }
+.club-entrance{grid-template-columns:minmax(0,1fr)}
+.club-entrance #scene{height:auto;min-height:max(360px,calc(100svh - 60px))}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
 <body>
 <header><h1>NIGHT<span>SHIFT</span></h1></header>
-<main>
+<main id="clubLayout" class="club-entrance">
  <div id="scene">
   <div id="counter">GUESTS: 0 / 40</div>
   <div id="curtain"><div class="intro">
@@ -139,7 +141,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,29vw,410px);mi
    <div id="loading" aria-live="polite"></div>
   </div></div>
  </div>
- <aside class="deck" aria-labelledby="deckTitle">
+ <aside id="trackDeck" class="deck" aria-labelledby="deckTitle" hidden>
   <h2 id="deckTitle">Track player</h2>
   <section class="track-card" aria-label="Current track">
    <div class="track-info">
@@ -187,5 +189,5 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,29vw,410px);mi
   </div>
  </aside>
 </main>
-<script type="module" src="./game.js?v=local-session-1-poster1-progress1-deck1"></script>
+<script type="module" src="./game.js?v=local-session-1-poster1-progress1-deck1-entry1"></script>
 </body></html>

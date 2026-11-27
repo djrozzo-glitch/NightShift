@@ -961,6 +961,11 @@ $('openClub').onclick=()=>{
  opened=true;$('curtain').style.display='none';
  $('play').disabled=!canStart();
  $('stageStatus').textContent='';
+ if(localSession){
+  $('clubLayout').classList.remove('club-entrance');
+  $('trackDeck').hidden=false;
+  $('localTrack').focus({preventScroll:true});
+ }
  startGuestPreload();
 };
 function updatePauseButton(){
